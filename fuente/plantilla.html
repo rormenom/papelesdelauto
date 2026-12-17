@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Papeles del Auto</title>
+<meta name="claude:search" content="App para guardar en el navegador los documentos del auto y mostrarlos en un control: padrón, permiso de circulación, revisión técnica, SOAP y seguro complementario. Cada auto aparece como su placa patente y los documentos como tarjetas de billetera con su vigencia; al subir los PDF la app reconoce cuál es cada uno. Similar a una billetera de documentos.">
+<meta name="theme-color" content="#eceef0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='16' width='56' height='32' rx='6' fill='%23fff' stroke='%23111' stroke-width='4'/%3E%3Crect x='14' y='28' width='36' height='8' rx='2' fill='%23111'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#0f1113);--card:light-dark(#fff,#1a1d20);--ink:light-dark(#111315,#f1f2f3);--mut:light-dark(#5f6670,#9aa1a9);--line:light-dark(#d9dde1,#2b3035);--soft:light-dark(#f5f6f7,#22262a);--go:#0b8a4a;--go2:light-dark(#e3f4ea,#12321f);--warn:light-dark(#b25e00,#f0a04b);--warn2:light-dark(#fff1dc,#3a2a14);--bad:light-dark(#c8102e,#ff6b7d);--bad2:light-dark(#fde6e9,#3d161c);--plate:'Barlow Condensed','Arial Narrow',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.oculto{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px 4px}
+.marca{font-weight:700;font-size:15px;letter-spacing:.01em}
+.cuenta{display:flex;align-items:center;gap:7px;border:0;background:none;padding:4px 0;font-size:13px;font-weight:500;color:var(--mut);text-align:left}
+.cuenta i{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.cuenta.ok i{background:var(--go)}.cuenta.warn i{background:var(--warn)}.cuenta.bad i{background:var(--bad)}
+.cuenta.gira i{background:var(--go);animation:late 1s ease-in-out infinite}
+@keyframes late{50%{opacity:.25}}
+.icono{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:24px;line-height:1}
+</style>
+<header class="top">
+  <div class="marca">Papeles del Auto<button class="cuenta" id="btnCuenta"><i></i><span>Sin cuenta · solo este equipo</span></button></div>
+  <button class="icono" id="btnAgregar" aria-label="Agregar documentos">+</button>
+</header>
+
+<style>
+.placas{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px calc(50% - min(160px,40vw)) 10px;scrollbar-width:none}
+.placas::-webkit-scrollbar{display:none}
+.placa{flex:none;width:min(320px,80vw);aspect-ratio:3.6/1;scroll-snap-align:center;background:#fff;color:#111;border:3px solid #111;border-radius:12px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(0,0,0,.12);display:grid;grid-template-rows:auto 1fr;padding:4px 14px 2px;position:relative;transition:transform .25s,opacity .25s}
+.placa:not(.on){transform:scale(.9);opacity:.55}
+.placa .pais{display:flex;justify-content:space-between;align-items:center;font:700 11px/1 var(--plate);letter-spacing:.35em;color:#333}
+.placa .pais i{width:14px;height:9px;background:linear-gradient(#fff 50%,#d52b1e 50%);position:relative;outline:1px solid #999}
+.placa .pais i::before{content:"";position:absolute;left:0;top:0;width:6px;height:4.5px;background:#0039a6}
+.placa .num{display:flex;align-items:center;justify-content:center;font:700 clamp(40px,13vw,64px)/1 var(--plate);letter-spacing:.04em}
+.placa .num b{font-weight:700;margin:0 .14em;opacity:.8;font-size:.5em}
+.placa.nueva{background:transparent;border:2px dashed var(--line);box-shadow:none;color:var(--mut);place-items:center;grid-template-rows:1fr;font-weight:600;font-size:15px}
+.vehnom{text-align:center;font-size:14px;color:var(--mut);min-height:20px}
+.vehnom button{border:0;background:none;color:var(--mut);text-decoration:underline;text-underline-offset:3px;padding:4px}
+.resumen{max-width:640px;margin:14px auto 0;padding:0 20px}
+.estado{display:flex;gap:12px;align-items:center;border-radius:16px;padding:14px 16px;background:var(--go2);color:var(--go);font-weight:600}
+.estado.warn{background:var(--warn2);color:var(--warn)}.estado.bad{background:var(--bad2);color:var(--bad)}
+.estado .pto{width:12px;height:12px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 20%,transparent)}
+.estado span{font-weight:500;display:block;font-size:14px;opacity:.9}
+</style>
+<section aria-label="Autos">
+  <div class="placas" id="placas"></div>
+  <div class="vehnom" id="vehnom"></div>
+</section>
+<div class="resumen" id="resumen"></div>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:16px 20px 140px}
+.doc{display:grid;grid-template-columns:1fr 76px;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 16px 18px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.doc .et{font-size:13px;font-weight:600;color:var(--mut)}
+.doc .fe{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:2px 0 8px}
+.doc .fe small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:2px}
+.barra{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.barra i{display:block;height:100%;border-radius:3px;background:var(--go)}
+.doc.warn .barra i{background:var(--warn)}.doc.bad .barra i{background:var(--bad)}
+.doc.warn .fe{color:var(--warn)}.doc.bad .fe{color:var(--bad)}
+.doc .mini{width:76px;height:96px;border-radius:10px;border:1px solid var(--line);background:#fff center top/cover no-repeat}
+.doc.falta{background:transparent;border:2px dashed var(--line);box-shadow:none;grid-template-columns:1fr auto}
+.doc.falta .fe{font-size:17px;font-weight:600;color:var(--mut);margin:2px 0 0}
+.doc.falta .mas{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:22px;color:var(--ink)}
+.opc{font-size:13px;font-weight:600;color:var(--mut);margin:22px 2px 10px}
+.vacio{text-align:center;padding:12px 8px 0}
+.vacio h1{font-size:34px;line-height:1.08;margin:6px 0 10px;letter-spacing:-.02em}
+.vacio p{color:var(--mut);margin:0 auto 22px;max-width:30em}
+.zona{display:block;width:100%;border:2px dashed var(--line);border-radius:24px;background:var(--card);padding:34px 20px;text-align:center}
+.zona b{display:block;font-size:19px;margin-bottom:4px}
+.zona span{color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.chips span{font-size:13px;padding:6px 12px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.manual{border:0;background:none;color:var(--mut);text-decoration:underline;text-underline-offset:3px;margin-top:14px;padding:10px}
+.mostrar{position:fixed;left:0;right:0;bottom:0;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);z-index:5}
+.mostrar button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:600px;margin:0 auto;border:0;border-radius:18px;background:var(--go);color:#fff;font-size:18px;font-weight:700;padding:18px;box-shadow:0 10px 24px rgba(11,138,74,.35)}
+.mostrar small{font:700 16px var(--plate);letter-spacing:.08em;background:#fff;color:#111;border-radius:6px;padding:2px 8px}
+</style>
+<main id="main"></main>
+<div class="mostrar oculto" id="barMostrar"><button id="btnMostrar">Mostrar documentos <small id="mostrarPat"></small></button></div>
+
+<style>
+.hoja-fondo{position:fixed;inset:0;z-index:20;background:rgba(10,12,14,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.hoja-fondo.on{opacity:1;pointer-events:auto}
+.hoja{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;transform:translateY(30px);transition:transform .25s}
+.hoja-fondo.on .hoja{transform:none}
+.hoja::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.hoja h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.hoja .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.campo{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+.inp{width:100%;font-size:16px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.inp.pat{font:700 26px var(--plate);letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.acc{display:flex;gap:10px;margin-top:18px}
+.b{flex:1;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:600;background:var(--soft)}
+.b.pri{background:var(--ink);color:var(--card)}
+.b.peli{background:none;color:var(--bad);flex:none;padding:14px 4px}
+.b:disabled{opacity:.5}
+.sub.mal{color:var(--bad);min-height:1em}
+.hoja .estado{margin:8px 0 14px}
+.descarga{border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:6px}
+.descarga b{font-size:18px}.descarga span{font-size:14px;color:var(--mut)}
+.descarga .b{margin-top:8px;padding:16px;font-size:17px}
+.fila{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.fila:first-of-type{border-top:0}
+.fila .th{width:56px;height:70px;border-radius:8px;border:1px solid var(--line);background:var(--soft) center top/cover no-repeat;display:grid;place-items:center}
+.fila .th.lee::after{content:"";width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--go);animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.fila .nom{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila .res{font-weight:600;margin-top:2px}
+.fila .det{font-size:14px;color:var(--mut)}
+.fila .ok{color:var(--go)}.fila .mal{color:var(--bad)}
+.fila .tipos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fila .tipos button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:7px 11px;font-size:13px;font-weight:500}
+.fila .tipos button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.fila select,.fila input{margin-top:8px;width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fila .cambiar{border:0;background:none;color:var(--mut);font-size:13px;text-decoration:underline;padding:6px 0 0}
+</style>
+<div class="hoja-fondo" id="hVeh"><div class="hoja" role="dialog" aria-labelledby="hVehT">
+  <h2 id="hVehT">Agregar auto</h2>
+  <label class="campo" for="vPat">Patente</label>
+  <input class="inp pat" id="vPat" maxlength="8" autocomplete="off" placeholder="ABCD12">
+  <label class="campo" for="vNom">Nombre (opcional)</label>
+  <input class="inp" id="vNom" placeholder="Ej: auto de la casa">
+  <div class="acc"><button class="b" data-cerrar>Cancelar</button><button class="b pri" id="vGuardar">Guardar</button></div>
+  <div class="acc"><button class="b peli oculto" id="vBorrar">Eliminar este auto y sus documentos</button></div>
+</div></div>
+
+<div class="hoja-fondo" id="hCuenta"><div class="hoja" role="dialog" aria-label="Cuenta"><div id="cuentaCont"></div></div></div>
+
+<div class="hoja-fondo" id="hCarga"><div class="hoja" role="dialog" aria-labelledby="hCargaT">
+  <h2 id="hCargaT">Leyendo documentos</h2>
+  <p class="sub" id="cargaSub"></p>
+  <div id="cargaLista"></div>
+  <div class="acc"><button class="b pri" id="cargaListo" data-cerrar>Listo</button></div>
+</div></div>
+
+<style>
+.visor{position:fixed;inset:0;z-index:30;background:#fff;color:#111;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .2s}
+.visor.on{opacity:1;pointer-events:auto}
+.vtop{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #e3e5e8}
+.vtop .mp{font:700 22px/1 var(--plate);letter-spacing:.06em;border:2px solid #111;border-radius:6px;padding:4px 8px 2px}
+.vtop .vt{flex:1;font-weight:600;font-size:15px;line-height:1.2}
+.vtop .vt small{display:block;color:#5f6670;font-weight:500;font-size:13px}
+.vtop button{border:0;background:#111;color:#fff;border-radius:12px;padding:11px 16px;font-weight:600}
+.vtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid #e3e5e8;scrollbar-width:none}
+.vtabs button{flex:none;border:1px solid #d9dde1;background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:600;color:#5f6670}
+.vtabs button.on{background:#111;color:#fff;border-color:#111}
+.vpags{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.vpags::-webkit-scrollbar{display:none}
+.vpag{flex:none;width:100%;scroll-snap-align:start;overflow:auto;padding:14px 12px 40px}
+.vpag h3{margin:2px 2px 2px;font-size:20px}
+.vpag .vig{margin:0 2px 12px;font-size:14px;color:#5f6670}
+.vpag .vig b{color:#0b8a4a}.vpag .vig b.warn{color:#b25e00}.vpag .vig b.bad{color:#c8102e}
+.vpag img{display:block;width:100%;height:auto;margin:0 0 12px;border:1px solid #e3e5e8;border-radius:6px;cursor:zoom-in;background:#fff}
+.vpag img.zoom{width:260%;max-width:none;cursor:zoom-out}
+.vpag .hojac{border:0;background:none;color:#1d4ed8;font-size:14px;padding:8px 2px}
+.vpag .edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid #e3e5e8;font-size:14px;color:#5f6670}
+.vpag .edit input{font-size:16px;padding:8px 10px;border:1px solid #d9dde1;border-radius:10px;background:#fff;color:#111}
+.vpag .edit button{border:1px solid #d9dde1;background:#fff;color:#111;border-radius:10px;padding:9px 12px;font-size:14px}
+.vpag .edit .q{color:#c8102e;border-color:transparent}
+.nodesc{border:2px dashed #d9dde1;border-radius:14px;padding:18px;color:#5f6670;font-size:15px}
+.nodesc b{display:block;color:#111;font-size:17px;margin-bottom:4px}
+.nodesc img{margin-top:14px;opacity:.5;filter:blur(1px)}
+.vayuda{text-align:center;font-size:12px;color:#5f6670;padding:6px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid #e3e5e8}
+</style>
+<div class="visor" id="visor" role="dialog" aria-label="Documentos">
+  <div class="vtop"><span class="mp" id="vPatente"></span><div class="vt" id="vTitulo"></div><button id="vCerrar">Cerrar</button></div>
+  <div class="vtabs" id="vTabs"></div>
+  <div class="vpags" id="vPags"></div>
+  <div class="vayuda">Desliza para cambiar de documento · doble toque para acercar</div>
+</div>
+
+<style>
+.soltar{position:fixed;inset:10px;z-index:45;border:3px dashed var(--go);border-radius:28px;background:color-mix(in srgb,var(--bg) 85%,transparent);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .15s}
+.soltar.on{opacity:1}
+.soltar div{text-align:center;font-size:24px;font-weight:700}
+.soltar span{display:block;font-size:15px;font-weight:500;color:var(--mut);margin-top:6px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);z-index:50;background:var(--ink);color:var(--card);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:500;max-width:calc(100% - 40px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="soltar" id="soltar"><div>Suelta los documentos aquí<span>La app reconoce cuál es cada uno</span></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="archivos" accept="image/*,application/pdf" multiple hidden>
+
+<script>
+{
+%%A%%
+%%B%%
+%%C%%
+%%APP%%
+%%NUBE%%
+}
+</script>
+</body>
+</html>

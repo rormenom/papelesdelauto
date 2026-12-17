@@ -1,0 +1,6 @@
+{
+  "appId": "cl.rormeno.papelesdelauto",
+  "appName": "Papeles del Auto",
+  "webDir": "www",
+  "android": { "backgroundColor": "#eceef0" }
+}
