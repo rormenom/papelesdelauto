@@ -6,7 +6,7 @@
 <title>Papeles del Auto</title>
 <meta name="claude:search" content="App para guardar en el navegador los documentos del auto y mostrarlos en un control: padrón, permiso de circulación, revisión técnica, SOAP y seguro complementario. Cada auto aparece como su placa patente y los documentos como tarjetas de billetera con su vigencia; al subir los PDF la app reconoce cuál es cada uno. Similar a una billetera de documentos.">
 <meta name="theme-color" content="#eceef0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='16' width='56' height='32' rx='6' fill='%23fff' stroke='%23111' stroke-width='4'/%3E%3Crect x='14' y='28' width='36' height='8' rx='2' fill='%23111'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201024%201024%22%3E%3Crect%20width%3D%221024%22%20height%3D%221024%22%20rx%3D%22230%22%20fill%3D%22%230b8a4a%22/%3E%3Cg%3E%3Cpath%20d%3D%22M322%20232%20h300%20l110%20110%20v420%20a30%2030%200%200%201%20-30%2030%20h-380%20a30%2030%200%200%201%20-30%20-30%20v-500%20a30%2030%200%200%201%2030%20-30z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M622%20232%20v80%20a30%2030%200%200%200%2030%2030%20h80z%22%20fill%3D%22%23d6dbe0%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28512%20470%29%22%20fill%3D%22%23111315%22%3E%3Cpath%20d%3D%22M-96%20-86%20h192%20q22%200%2030%2020%20l30%2074%20h-312%20l30%20-74%20q8%20-20%2030%20-20z%22/%3E%3Cpath%20d%3D%22M-80%20-66%20h160%20q10%200%2014%209%20l22%2055%20h-242%20l22%20-55%20q4%20-9%2014%20-9z%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%22-170%22%20y%3D%224%22%20width%3D%22340%22%20height%3D%2296%22%20rx%3D%2230%22/%3E%3Crect%20x%3D%22-150%22%20y%3D%2296%22%20width%3D%2262%22%20height%3D%2244%22%20rx%3D%2214%22/%3E%3Crect%20x%3D%2288%22%20y%3D%2296%22%20width%3D%2262%22%20height%3D%2244%22%20rx%3D%2214%22/%3E%3Ccircle%20cx%3D%22-112%22%20cy%3D%2248%22%20r%3D%2222%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2248%22%20r%3D%2222%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%22-52%22%20y%3D%2236%22%20width%3D%22104%22%20height%3D%2226%22%20rx%3D%2210%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%22-196%22%20y%3D%22-6%22%20width%3D%2234%22%20height%3D%2222%22%20rx%3D%2210%22/%3E%3Crect%20x%3D%22162%22%20y%3D%22-6%22%20width%3D%2234%22%20height%3D%2222%22%20rx%3D%2210%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28512%20690%29%22%3E%3Crect%20x%3D%22-130%22%20y%3D%22-38%22%20width%3D%22260%22%20height%3D%2276%22%20rx%3D%2214%22%20fill%3D%22%23fff%22%20stroke%3D%22%23111315%22%20stroke-width%3D%2210%22/%3E%3Cg%20fill%3D%22%23111315%22%3E%3Crect%20x%3D%22-100%22%20y%3D%22-16%22%20width%3D%2248%22%20height%3D%2232%22%20rx%3D%226%22/%3E%3Crect%20x%3D%22-24%22%20y%3D%22-16%22%20width%3D%2248%22%20height%3D%2232%22%20rx%3D%226%22/%3E%3Crect%20x%3D%2252%22%20y%3D%22-16%22%20width%3D%2248%22%20height%3D%2232%22%20rx%3D%226%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E%20">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -193,6 +193,40 @@ main{max-width:640px;margin:0 auto;padding:16px 20px 140px}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-20px);z-index:50;background:var(--ink);color:var(--card);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:500;max-width:calc(100% - 40px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
+<style>
+.bienv{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:none}
+.bienv.on{display:block}
+.bienv .caja{max-width:440px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom))}
+.bienv .logo{width:88px;height:88px;display:block;margin:0 0 22px;border-radius:22px;box-shadow:0 10px 24px rgba(11,138,74,.3)}
+.bienv h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+.bienv .intro{color:var(--mut);margin:0 0 26px}
+.bienv .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:6px}
+.bienv .tabs button{border:0;background:none;border-radius:11px;padding:11px;font-weight:600;color:var(--mut)}
+.bienv .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.bienv .pass{position:relative}
+.bienv .pass button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font-size:14px;padding:10px}
+.bienv .b.pri{width:100%;margin-top:22px;padding:17px;font-size:17px}
+.bienv .inp{background:var(--card)}
+.bienv .err{color:var(--bad);font-size:14px;min-height:20px;margin:12px 0 0}
+.bienv .nota{color:var(--mut);font-size:13px;margin-top:18px;text-align:center}
+</style>
+<div class="bienv" id="bienv" role="dialog" aria-labelledby="bvT">
+  <div class="caja">
+    <svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="230" fill="#0b8a4a"/><g><path d="M322 232 h300 l110 110 v420 a30 30 0 0 1 -30 30 h-380 a30 30 0 0 1 -30 -30 v-500 a30 30 0 0 1 30 -30z" fill="#fff"/><path d="M622 232 v80 a30 30 0 0 0 30 30 h80z" fill="#d6dbe0"/></g><g transform="translate(512 470)" fill="#111315"><path d="M-96 -86 h192 q22 0 30 20 l30 74 h-312 l30 -74 q8 -20 30 -20z"/><path d="M-80 -66 h160 q10 0 14 9 l22 55 h-242 l22 -55 q4 -9 14 -9z" fill="#fff"/><rect x="-170" y="4" width="340" height="96" rx="30"/><rect x="-150" y="96" width="62" height="44" rx="14"/><rect x="88" y="96" width="62" height="44" rx="14"/><circle cx="-112" cy="48" r="22" fill="#fff"/><circle cx="112" cy="48" r="22" fill="#fff"/><rect x="-52" y="36" width="104" height="26" rx="10" fill="#fff"/><rect x="-196" y="-6" width="34" height="22" rx="10"/><rect x="162" y="-6" width="34" height="22" rx="10"/></g><g transform="translate(512 690)"><rect x="-130" y="-38" width="260" height="76" rx="14" fill="#fff" stroke="#111315" stroke-width="10"/><g fill="#111315"><rect x="-100" y="-16" width="48" height="32" rx="6"/><rect x="-24" y="-16" width="48" height="32" rx="6"/><rect x="52" y="-16" width="48" height="32" rx="6"/></g></g></svg> 
+    <h1 id="bvT">Bienvenido a Papeles del Auto</h1>
+    <p class="intro">Crea tu cuenta para guardar los documentos de tus autos y tenerlos iguales en el teléfono y en la web.</p>
+    <div class="tabs" role="tablist"><button id="bvTabCrear" class="on" role="tab">Crear cuenta</button><button id="bvTabEntrar" role="tab">Ya tengo cuenta</button></div>
+    <div id="bvNombreBox"><label class="campo" for="bvNombre">Nombre</label><input class="inp" id="bvNombre" autocomplete="name" placeholder="Tu nombre"></div>
+    <label class="campo" for="bvMail">Correo</label><input class="inp" type="email" id="bvMail" autocomplete="email" placeholder="nombre@correo.cl">
+    <label class="campo" for="bvPass">Contraseña</label>
+    <div class="pass"><input class="inp" type="password" id="bvPass" autocomplete="new-password" placeholder="Mínimo 6 caracteres"><button id="bvVer" type="button">Ver</button></div>
+    <p class="err" id="bvErr" role="alert"></p>
+    <button class="b pri" id="bvOk">Crear cuenta</button>
+    <button class="manual oculto" id="bvOlvido" style="display:block;margin:10px auto 0">Olvidé mi contraseña</button>
+    <p class="nota">Necesitas internet solo para crear la cuenta o entrar. Después, tus documentos se pueden ver sin señal.</p>
+  </div>
+</div>
+
 <div class="soltar" id="soltar"><div>Suelta los documentos aquí<span>La app reconoce cuál es cada uno</span></div></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="archivos" accept="image/*,application/pdf" multiple hidden>

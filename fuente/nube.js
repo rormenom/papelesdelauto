@@ -7,7 +7,7 @@ const FB_URLS = [
   'https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js'
 ];
 const PARTE = 900000;   // caracteres por trozo en Firestore (máx. 1 MiB por documento)
-const ES_APP = !!window.Capacitor?.isNativePlatform?.();
+const ES_APP = !!window.Capacitor?.isNativePlatform?.() || /[?&]modo=app\b/.test(location.search);
 let fb = null, user = null, sincronizando = false, pendiente = false, errorNube = '', progreso = '';
 let todoOffline = ls.get('offline') === '1';
 
@@ -20,10 +20,63 @@ async function initNube(){
     for(const u of FB_URLS) await cargarScript(u);
     firebase.initializeApp(FIREBASE_CONFIG);
     fb = {auth: firebase.auth(), db: firebase.firestore()};
-    fb.auth.onAuthStateChanged(u=>{ user = u; pintarCuenta(); if(u) sincronizar(); });
+    fb.auth.onAuthStateChanged(u=>{ user = u; pintarCuenta(); pintarBienvenida(); if(u) sincronizar(); });
   }catch(e){ console.warn(e); fb = null; }
   pintarCuenta();
+  if(!fb) pintarBienvenida();
 }
+
+/* ---- Bienvenida: en la app, la cuenta es obligatoria ---- */
+let bvModo = 'crear';
+function pintarBienvenida(){
+  if(!ES_APP) return;
+  const on = !user;
+  $('bienv').classList.toggle('on', on);
+  if(!on) return;
+  if(!fb) $('bvErr').textContent = navigator.onLine ? 'No se pudo iniciar el servicio de cuentas. Cierra y vuelve a abrir la app.' : 'Conéctate a internet para crear tu cuenta o entrar.';
+}
+function modoBienvenida(m){
+  bvModo = m;
+  $('bvTabCrear').classList.toggle('on', m==='crear'); $('bvTabEntrar').classList.toggle('on', m==='entrar');
+  $('bvNombreBox').classList.toggle('oculto', m!=='crear');
+  $('bvOlvido').classList.toggle('oculto', m==='crear');
+  $('bvPass').autocomplete = m==='crear' ? 'new-password' : 'current-password';
+  $('bvOk').textContent = m==='crear' ? 'Crear cuenta' : 'Entrar';
+  $('bvErr').textContent = '';
+}
+$('bvTabCrear').onclick = ()=>modoBienvenida('crear');
+$('bvTabEntrar').onclick = ()=>modoBienvenida('entrar');
+$('bvVer').onclick = ()=>{ const i = $('bvPass'); i.type = i.type==='password' ? 'text' : 'password'; $('bvVer').textContent = i.type==='password' ? 'Ver' : 'Ocultar'; };
+$('bvPass').onkeydown = e=>{ if(e.key==='Enter') $('bvOk').click(); };
+$('bvOk').onclick = async ()=>{
+  const nombre = $('bvNombre').value.trim(), mail = $('bvMail').value.trim(), pass = $('bvPass').value, err = $('bvErr');
+  err.textContent = '';
+  if(bvModo==='crear' && nombre.length < 2) return err.textContent = 'Escribe tu nombre';
+  if(!/^\S+@\S+\.\S+$/.test(mail)) return err.textContent = 'Escribe un correo válido';
+  if(pass.length < 6) return err.textContent = 'La contraseña debe tener al menos 6 caracteres';
+  if(!navigator.onLine) return err.textContent = 'Conéctate a internet para continuar';
+  if(!fb) return err.textContent = 'El servicio de cuentas no está disponible. Cierra y vuelve a abrir la app.';
+  const b = $('bvOk'), txt = b.textContent; b.disabled = true; b.textContent = bvModo==='crear' ? 'Creando cuenta…' : 'Entrando…';
+  try{
+    if(bvModo==='crear'){
+      const cred = await fb.auth.createUserWithEmailAndPassword(mail, pass);
+      await cred.user.updateProfile({displayName:nombre});
+      try{ await fb.db.collection('usuarios').doc(cred.user.uid).set({nombre, correo:mail, creado:Date.now()}, {merge:true}); }catch(e){ console.warn(e); }
+      user = fb.auth.currentUser; pintarCuenta(); pintarBienvenida();
+      toast(`Bienvenido, ${nombre.split(' ')[0]}`);
+    } else {
+      await fb.auth.signInWithEmailAndPassword(mail, pass);
+      toast('Sesión iniciada');
+    }
+    $('bvPass').value = '';
+  }catch(e){ err.textContent = traducirError(e); }
+  b.disabled = false; b.textContent = txt;
+};
+$('bvOlvido').onclick = async ()=>{
+  const mail = $('bvMail').value.trim();
+  if(!mail) return $('bvErr').textContent = 'Escribe tu correo arriba';
+  try{ await fb.auth.sendPasswordResetEmail(mail); $('bvErr').textContent = 'Te enviamos un correo para cambiar la contraseña'; }catch(e){ $('bvErr').textContent = traducirError(e); }
+};
 
 // Miniatura liviana para mostrar la tarjeta aunque el documento no esté descargado
 function miniatura(src){
@@ -162,7 +215,7 @@ function pintarHojaCuenta(){
   }
   const u = ls.get('ultSync'), s = textoCuenta();
   const total = Object.keys(docs).length, bajados = Object.values(docs).filter(d=>d.paginas?.length).length;
-  c.innerHTML = `<h2>Tu cuenta</h2><p class="sub">${esc(user.email)}</p>
+  c.innerHTML = `<h2>${esc(user.displayName || 'Tu cuenta')}</h2><p class="sub">${esc(user.email)}</p>
     <div class="estado ${s.c==='bad'?'bad':s.c==='warn'?'warn':''}"><i class="pto"></i><div>${esc(s.t)}<span>${u ? 'Última sincronización: '+hace(+u) : 'Aún no sincroniza'}${errorNube ? ' · '+esc(errorNube) : ''}</span></div></div>
     <div class="descarga">
       <b>${todoOffline ? 'Disponible sin señal' : 'Descargar al teléfono'}</b>
@@ -173,7 +226,7 @@ function pintarHojaCuenta(){
     <button class="manual" id="cSalir">Cerrar sesión</button>`;
   $('cDescargar').onclick = ()=>{ todoOffline = true; ls.set('offline','1'); sincronizar(); };
   $('cSync').onclick = ()=>sincronizar();
-  $('cSalir').onclick = e=>confirmar(e.currentTarget, 'Toca de nuevo: los documentos siguen en este equipo', async()=>{ await fb.auth.signOut(); cerrarH('hCuenta'); toast('Sesión cerrada'); });
+  $('cSalir').onclick = e=>confirmar(e.currentTarget, ES_APP ? 'Toca de nuevo para cerrar sesión' : 'Toca de nuevo: los documentos siguen en este equipo', async()=>{ await fb.auth.signOut(); cerrarH('hCuenta'); toast('Sesión cerrada'); });
 }
 function traducirError(e){
   const m = {'auth/invalid-credential':'Correo o contraseña incorrectos','auth/invalid-login-credentials':'Correo o contraseña incorrectos','auth/wrong-password':'Contraseña incorrecta','auth/user-not-found':'No existe una cuenta con ese correo','auth/email-already-in-use':'Ese correo ya tiene cuenta: usa Entrar','auth/weak-password':'La contraseña debe tener al menos 6 caracteres','auth/invalid-email':'Correo no válido','auth/missing-password':'Escribe la contraseña','auth/network-request-failed':'Sin conexión','auth/too-many-requests':'Demasiados intentos: espera unos minutos'};
